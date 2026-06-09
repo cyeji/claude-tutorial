@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>신비의 타로 — 오늘의 운세</title>
+  <style>
+    :root {
+      --bg-deep: #0a0a1a;
+      --bg-card-back: #12122a;
+      --gold: #fbbf24;
+      --gold-dim: #92690a;
+      --purple: #9333ea;
+      --text-primary: #e2e8f0;
+      --text-dim: #94a3b8;
+      --card-width: 320px;
+      --card-height: 480px;
+      --flip-duration: 0.8s;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: 'Georgia', 'Nanum Myeongjo', serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 2rem 1rem;
+    }
+
+    /* ── Starfield ── */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Layout ── */
+    .container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      background: linear-gradient(135deg, #fbbf24, #c084fc, #fbbf24);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer-text 4s linear infinite;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p {
+      color: var(--text-dim);
+      font-size: clamp(0.85rem, 2.5vw, 1rem);
+      letter-spacing: 0.05em;
+    }
+
+    @keyframes shimmer-text {
+      0%   { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    /* ── Card Area ── */
+    .card-wrapper {
+      perspective: 1200px;
+      width: var(--card-width);
+      height: var(--card-height);
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform var(--flip-duration) cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 20px;
+    }
+
+    .card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+
+    /* ── Card Back ── */
+    .card-back {
+      background: radial-gradient(ellipse at center, #1e1040 0%, #0a0a1a 100%);
+      border: 1px solid rgba(147, 51, 234, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      animation: pulse-glow 2.5s ease-in-out infinite;
+      cursor: default;
+    }
+
+    .card-back::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: linear-gradient(90deg, transparent 0%, rgba(251,191,36,0.08) 50%, transparent 100%);
+      background-size: 200% 100%;
+      animation: card-shimmer 3s linear infinite;
+    }
+
+    .card-back .ornament {
+      font-size: 5rem;
+      opacity: 0.9;
+      filter: drop-shadow(0 0 20px rgba(147,51,234,0.8));
+      animation: spin-slow 20s linear infinite;
+    }
+
+    .card-back .back-border {
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(147, 51, 234, 0.3);
+      border-radius: 12px;
+    }
+
+    .card-back .back-border::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.15);
+      border-radius: 6px;
+    }
+
+    .card-back .back-text {
+      color: rgba(147, 51, 234, 0.6);
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(147,51,234,0.3), 0 0 40px rgba(147,51,234,0.1); }
+      50%       { box-shadow: 0 0 40px rgba(147,51,234,0.7), 0 0 80px rgba(147,51,234,0.3), 0 0 120px rgba(147,51,234,0.1); }
+    }
+
+    @keyframes card-shimmer {
+      0%   { background-position: -200% center; }
+      100% { background-position:  200% center; }
+    }
+
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* ── Card Front ── */
+    .card-front {
+      transform: rotateY(180deg);
+      background: radial-gradient(ellipse at top, var(--card-accent-dim, #1e1040) 0%, #0a0a1a 70%);
+      border: 1px solid var(--card-accent, #9333ea);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2rem 1.5rem;
+      gap: 0;
+    }
+
+    .card-front .front-category {
+      font-size: 0.68rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--card-accent, #9333ea);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.4s, transform 0.4s;
+      margin-bottom: 0.6rem;
+    }
+
+    .card-front .front-symbol {
+      font-size: 4rem;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.4s, transform 0.4s;
+      filter: drop-shadow(0 0 16px var(--card-accent, #9333ea));
+      margin-bottom: 0.8rem;
+    }
+
+    .card-front .front-name {
+      font-size: 1.4rem;
+      color: var(--text-primary);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.4s, transform 0.4s;
+      letter-spacing: 0.06em;
+      margin-bottom: 1rem;
+    }
+
+    .card-front .front-divider {
+      width: 60px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--card-accent, #9333ea), transparent);
+      opacity: 0;
+      transition: opacity 0.4s;
+      margin-bottom: 1.2rem;
+    }
+
+    .card-front .front-fortune {
+      font-size: 0.92rem;
+      line-height: 1.85;
+      color: var(--text-dim);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+
+    .card-front .front-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      opacity: 0;
+      transition: opacity 0.6s;
+      pointer-events: none;
+    }
+
+    /* revealed state: add .visible to each element */
+    .card-front .front-category.visible,
+    .card-front .front-name.visible,
+    .card-front .front-fortune.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card-front .front-symbol.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .card-front .front-divider.visible {
+      opacity: 1;
+    }
+
+    .card-front .front-glow.visible {
+      opacity: 1;
+    }
+
+    /* ── Floating animation on wrapper when revealed ── */
+    .card-wrapper.floating {
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      min-height: 60px;
+    }
+
+    .btn {
+      padding: 0.85rem 2.2rem;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: clamp(0.9rem, 2.5vw, 1rem);
+      letter-spacing: 0.08em;
+      transition: all 0.3s ease;
+    }
+
+    #draw-btn {
+      background: transparent;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 10px rgba(251,191,36,0.2);
+    }
+
+    #draw-btn:hover {
+      background: rgba(251,191,36,0.1);
+      box-shadow: 0 0 20px rgba(251,191,36,0.5), 0 0 40px rgba(251,191,36,0.2);
+      transform: translateY(-2px);
+    }
+
+    #draw-btn:active {
+      transform: translateY(0);
+    }
+
+    #reset-btn {
+      background: transparent;
+      border: 1px solid rgba(147,51,234,0.5);
+      color: rgba(147,51,234,0.8);
+      display: none;
+      opacity: 0;
+      transition: opacity 0.4s, background 0.3s, box-shadow 0.3s, transform 0.3s;
+    }
+
+    #reset-btn.visible {
+      opacity: 1;
+    }
+
+    #reset-btn:hover {
+      background: rgba(147,51,234,0.1);
+      box-shadow: 0 0 15px rgba(147,51,234,0.4);
+      transform: translateY(-2px);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .card-wrapper {
+        width: min(90vw, 320px);
+        height: calc(min(90vw, 320px) * 1.5);
+      }
+    }
+
+    @media (max-height: 700px) {
+      .container { gap: 1.2rem; }
+      :root { --card-height: 380px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<div class="container">
+
+  <header class="header">
+    <h1>✦ 신비의 타로 ✦</h1>
+    <p>당신의 운명을 카드에 물어보세요</p>
+  </header>
+
+  <div class="card-wrapper" id="card-wrapper">
+    <div class="card" id="card">
+
+      <!-- Back face -->
+      <div class="card-face card-back">
+        <div class="back-border"></div>
+        <div class="ornament">✦</div>
+        <div class="back-text">운명의 카드</div>
+      </div>
+
+      <!-- Front face -->
+      <div class="card-face card-front" id="card-front">
+        <div class="front-glow" id="front-glow"></div>
+        <div class="front-category" id="front-category"></div>
+        <div class="front-symbol" id="front-symbol"></div>
+        <div class="front-name" id="front-name"></div>
+        <div class="front-divider" id="front-divider"></div>
+        <div class="front-fortune" id="front-fortune"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="draw-btn">운명의 카드를 뽑으세요</button>
+    <button class="btn" id="reset-btn">✦ 다시 뽑기</button>
+  </div>
+
+</div>
+
+<script>
+  /* ────────────────────────────────────────────────
+     Card Data
+  ──────────────────────────────────────────────── */
+  const cards = [
+    {
+      name: '달빛 여신',
+      symbol: '🌙',
+      accent: '#c084fc',
+      accentDim: '#2a1040',
+      category: '직감과 감성',
+      fortune: '오늘 당신의 직감은 어느 때보다 예리합니다. 감정의 흐름을 따라가면 숨겨진 진실이 드러날 것입니다. 내면의 목소리를 신뢰하세요.'
+    },
+    {
+      name: '운명의 수레바퀴',
+      symbol: '☸️',
+      accent: '#fbbf24',
+      accentDim: '#2a1e00',
+      category: '변화와 전환',
+      fortune: '큰 변화의 바람이 당신 앞에 불어오고 있습니다. 저항하지 말고 흐름에 몸을 맡기세요. 이 전환점은 더 나은 미래로 향하는 문입니다.'
+    },
+    {
+      name: '별의 인도자',
+      symbol: '⭐',
+      accent: '#38bdf8',
+      accentDim: '#001a2a',
+      category: '희망과 인도',
+      fortune: '희망의 빛이 어둠 속에서 당신을 인도하고 있습니다. 지금 포기하지 않으면 반드시 빛나는 결실을 맺게 됩니다. 당신은 올바른 길 위에 있습니다.'
+    },
+    {
+      name: '불꽃의 전사',
+      symbol: '🔥',
+      accent: '#f97316',
+      accentDim: '#2a0f00',
+      category: '용기와 열정',
+      fortune: '당신 안에 잠들어 있던 열정이 깨어날 시간입니다. 두려움을 내려놓고 원하는 것을 향해 과감히 나아가세요. 용기 있는 자에게 승리가 따릅니다.'
+    },
+    {
+      name: '심연의 현자',
+      symbol: '🔮',
+      accent: '#818cf8',
+      accentDim: '#0f0f2a',
+      category: '지혜와 성찰',
+      fortune: '진정한 지혜는 고요함 속에서 태어납니다. 지금 당신에게 필요한 것은 행동보다 깊은 성찰입니다. 답은 이미 당신 안에 있습니다.'
+    },
+    {
+      name: '황금 풍요',
+      symbol: '✨',
+      accent: '#d97706',
+      accentDim: '#1f1400',
+      category: '풍요와 번영',
+      fortune: '당신이 뿌린 씨앗들이 이제 결실을 맺기 시작합니다. 물질적 풍요와 정신적 만족이 함께 찾아올 것입니다. 감사하는 마음이 더 큰 풍요를 불러옵니다.'
+    },
+    {
+      name: '연인의 별자리',
+      symbol: '💫',
+      accent: '#ec4899',
+      accentDim: '#2a0018',
+      category: '사랑과 인연',
+      fortune: '소중한 인연이 당신 주변에 이미 존재하고 있습니다. 마음을 열고 진심을 전하면 깊은 유대가 만들어질 것입니다. 사랑은 당신이 생각보다 가까운 곳에 있습니다.'
+    },
+    {
+      name: '시간의 수호자',
+      symbol: '⏳',
+      accent: '#34d399',
+      accentDim: '#00200f',
+      category: '인내와 타이밍',
+      fortune: '서두르지 마세요. 우주는 당신을 위한 완벽한 타이밍을 준비하고 있습니다. 기다림 속에서도 성장은 멈추지 않으며, 때가 되면 모든 것이 제자리를 찾습니다.'
+    }
+  ];
+
+  /* ────────────────────────────────────────────────
+     Starfield
+  ──────────────────────────────────────────────── */
+  (function initStarfield() {
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    let raf;
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function createStars() {
+      const count = window.innerWidth < 600 ? 100 : 150;
+      stars = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.3,
+        speed: Math.random() * 0.15 + 0.05,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: Math.random() * 0.02 + 0.005
+      }));
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(s => {
+        s.phase += s.twinkleSpeed;
+        const alpha = 0.4 + 0.5 * (0.5 + 0.5 * Math.sin(s.phase));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.fill();
+        s.y += s.speed;
+        if (s.y > canvas.height + 2) {
+          s.y = -2;
+          s.x = Math.random() * canvas.width;
+        }
+      });
+      raf = requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', () => { resize(); createStars(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else raf = requestAnimationFrame(draw);
+    });
+
+    resize();
+    createStars();
+    raf = requestAnimationFrame(draw);
+  })();
+
+  /* ────────────────────────────────────────────────
+     Fortune App
+  ──────────────────────────────────────────────── */
+  const cardEl       = document.getElementById('card');
+  const cardFrontEl  = document.getElementById('card-front');
+  const cardWrapper  = document.getElementById('card-wrapper');
+  const drawBtn      = document.getElementById('draw-btn');
+  const resetBtn     = document.getElementById('reset-btn');
+  const frontGlow    = document.getElementById('front-glow');
+  const frontCategory = document.getElementById('front-category');
+  const frontSymbol  = document.getElementById('front-symbol');
+  const frontName    = document.getElementById('front-name');
+  const frontDivider = document.getElementById('front-divider');
+  const frontFortune = document.getElementById('front-fortune');
+
+  let state = 'idle'; // idle | flipping | revealed | resetting
+
+  function setState(s) { state = s; }
+
+  function drawCard() {
+    return cards[Math.floor(Math.random() * cards.length)];
+  }
+
+  function populateCardFront(card) {
+    cardFrontEl.style.setProperty('--card-accent', card.accent);
+    cardFrontEl.style.background =
+      `radial-gradient(ellipse at top, ${card.accentDim} 0%, #0a0a1a 70%)`;
+    cardFrontEl.style.borderColor = card.accent + '80';
+
+    frontGlow.style.boxShadow =
+      `inset 0 0 60px ${card.accent}18, 0 0 40px ${card.accent}40`;
+
+    frontCategory.textContent = card.category;
+    frontCategory.style.color = card.accent;
+    frontSymbol.textContent   = card.symbol;
+    frontSymbol.style.filter  = `drop-shadow(0 0 16px ${card.accent})`;
+    frontName.textContent     = card.name;
+    frontDivider.style.background =
+      `linear-gradient(90deg, transparent, ${card.accent}, transparent)`;
+    frontFortune.textContent  = card.fortune;
+
+    // Reset visibility classes
+    [frontGlow, frontCategory, frontSymbol, frontName, frontDivider, frontFortune]
+      .forEach(el => el.classList.remove('visible'));
+  }
+
+  function revealElements() {
+    const seq = [frontGlow, frontCategory, frontSymbol, frontName, frontDivider, frontFortune];
+    seq.forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), i * 120);
+    });
+    // Show reset button after elements appear
+    setTimeout(() => {
+      resetBtn.style.display = 'block';
+      requestAnimationFrame(() => resetBtn.classList.add('visible'));
+    }, seq.length * 120 + 100);
+  }
+
+  function startFlip() {
+    if (state !== 'idle') return;
+    setState('flipping');
+
+    const card = drawCard();
+    populateCardFront(card);
+
+    drawBtn.style.opacity = '0';
+    drawBtn.style.pointerEvents = 'none';
+
+    // Trigger flip
+    requestAnimationFrame(() => {
+      cardEl.classList.add('flipped');
+    });
+
+    cardEl.addEventListener('transitionend', function onFlipDone() {
+      if (state !== 'flipping') return;
+      cardEl.removeEventListener('transitionend', onFlipDone);
+      setState('revealed');
+      cardWrapper.classList.add('floating');
+      revealElements();
+    }, { once: true });
+  }
+
+  function resetCard() {
+    if (state !== 'revealed') return;
+    setState('resetting');
+
+    cardWrapper.classList.remove('floating');
+    resetBtn.classList.remove('visible');
+    setTimeout(() => { resetBtn.style.display = 'none'; }, 400);
+
+    cardEl.classList.remove('flipped');
+
+    setTimeout(() => {
+      setState('idle');
+      drawBtn.style.opacity = '1';
+      drawBtn.style.pointerEvents = '';
+    }, 900);
+  }
+
+  drawBtn.addEventListener('click', startFlip);
+  resetBtn.addEventListener('click', resetCard);
+</script>
+</body>
+</html>
