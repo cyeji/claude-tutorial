@@ -19,7 +19,7 @@
    - 
 4. hookify
  - 재시도 사이클 차단 (하네스 엔지니어링 핵심 도구)
- - ![img.png](img.png)
+<img width="508" height="371" alt="image" src="https://github.com/user-attachments/assets/4fed381b-49e7-470a-9bbd-e6407652b6f0" />
 
 ## 클로드코드로 카드뉴스 만들기
 1. 왜 AI 이미지 생성 대신 HTML/CSS로 카드 뉴스를 만드는가 (정밀 제어 · 템플릿화 · 무료)
